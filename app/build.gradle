@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+def uploadStore = System.getenv('ISLAND_UPLOAD_STORE')
+def uploadStorePassword = System.getenv('ISLAND_UPLOAD_STORE_PASSWORD')
+def uploadKeyAlias = System.getenv('ISLAND_UPLOAD_KEY_ALIAS')
+def uploadKeyPassword = System.getenv('ISLAND_UPLOAD_KEY_PASSWORD')
+def uploadValues = [uploadStore, uploadStorePassword, uploadKeyAlias, uploadKeyPassword]
+if (uploadValues.any { it } && !uploadValues.every { it }) {
+    throw new GradleException('Provide all four ISLAND_UPLOAD_* signing variables, or none for an unsigned bundle.')
+}
+android {
+    namespace 'com.example.islandhub'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.offline.coders.dynamic.island'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.1'
+    }
+    signingConfigs {
+        if (uploadValues.every { it }) {
+            upload {
+                storeFile file(uploadStore)
+                storePassword uploadStorePassword
+                keyAlias uploadKeyAlias
+                keyPassword uploadKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (uploadValues.every { it }) signingConfig signingConfigs.upload
+        }
+    }
+}
